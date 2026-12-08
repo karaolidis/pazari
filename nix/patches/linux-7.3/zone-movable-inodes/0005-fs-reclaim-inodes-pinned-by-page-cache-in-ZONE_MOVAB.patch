@@ -54,7 +54,7 @@ Dirty inodes are not covered: the dirty limits include ZONE_MOVABLE.
  2 files changed, 62 insertions(+), 10 deletions(-)
 
 diff --git a/fs/inode.c b/fs/inode.c
-index bc93c17..d18aecd 100644
+index bf7b38c85..15f2535e3 100644
 --- a/fs/inode.c
 +++ b/fs/inode.c
 @@ -548,6 +548,26 @@ void wait_on_new_inode(struct inode *inode)
@@ -93,7 +93,7 @@ index bc93c17..d18aecd 100644
  		return;
  
  	if (list_lru_add_obj(&inode->i_sb->s_inode_lru, &inode->i_lru))
-@@ -917,6 +937,11 @@ void evict_inodes(struct super_block *sb)
+@@ -925,6 +945,11 @@ void evict_inodes(struct super_block *sb)
  }
  EXPORT_SYMBOL_GPL(evict_inodes);
  
@@ -105,7 +105,7 @@ index bc93c17..d18aecd 100644
  /*
   * Isolate the inode from the LRU in preparation for freeing it.
   *
-@@ -931,7 +956,7 @@ EXPORT_SYMBOL_GPL(evict_inodes);
+@@ -939,7 +964,7 @@ EXPORT_SYMBOL_GPL(evict_inodes);
  static enum lru_status inode_lru_isolate(struct list_head *item,
  		struct list_lru_one *lru, void *arg)
  {
@@ -114,10 +114,10 @@ index bc93c17..d18aecd 100644
  	struct inode	*inode = container_of(item, struct inode, i_lru);
  
  	/*
-@@ -955,13 +980,22 @@ static enum lru_status inode_lru_isolate(struct list_head *item,
- 	 */
+@@ -966,13 +991,22 @@ static enum lru_status inode_lru_isolate(struct list_head *item,
  	if (icount_read(inode) ||
- 	    (inode_state_read(inode) & ~I_REFERENCED) ||
+ 	    (inode_state_read(inode) &
+ 	     ~(I_REFERENCED | I_METADATA_WRITEBACK)) ||
 -	    !mapping_shrinkable(&inode->i_data)) {
 +	    !inode_cache_shrinkable(inode)) {
  		list_lru_isolate(lru, &inode->i_lru);
@@ -138,7 +138,7 @@ index bc93c17..d18aecd 100644
  	/* Recently referenced inodes get one more pass */
  	if (inode_state_read(inode) & I_REFERENCED) {
  		inode_state_clear(inode, I_REFERENCED);
-@@ -970,9 +1004,10 @@ static enum lru_status inode_lru_isolate(struct list_head *item,
+@@ -981,9 +1015,10 @@ static enum lru_status inode_lru_isolate(struct list_head *item,
  	}
  
  	/*
@@ -152,7 +152,7 @@ index bc93c17..d18aecd 100644
  	 */
  	if (!mapping_empty(&inode->i_data)) {
  		unsigned long reap;
-@@ -998,7 +1033,7 @@ static enum lru_status inode_lru_isolate(struct list_head *item,
+@@ -1009,7 +1044,7 @@ static enum lru_status inode_lru_isolate(struct list_head *item,
  
  	WARN_ON(inode_state_read(inode) & I_NEW);
  	inode_state_set(inode, I_FREEING);
@@ -161,7 +161,7 @@ index bc93c17..d18aecd 100644
  	spin_unlock(&inode->i_lock);
  
  	this_cpu_dec(nr_unused);
-@@ -1013,12 +1048,15 @@ static enum lru_status inode_lru_isolate(struct list_head *item,
+@@ -1024,12 +1059,15 @@ static enum lru_status inode_lru_isolate(struct list_head *item,
   */
  long prune_icache_sb(struct super_block *sb, struct shrink_control *sc)
  {
@@ -181,7 +181,7 @@ index bc93c17..d18aecd 100644
  }
  
 diff --git a/mm/migrate.c b/mm/migrate.c
-index b5e9ddf..f75e55a 100644
+index c49566532..3a5c2d91f 100644
 --- a/mm/migrate.c
 +++ b/mm/migrate.c
 @@ -1109,6 +1109,7 @@ static int move_to_new_folio(struct folio *dst, struct folio *src,

@@ -24,7 +24,7 @@ inode's cache already. No functional change on its own.
  4 files changed, 36 insertions(+), 2 deletions(-)
 
 diff --git a/include/linux/pagemap.h b/include/linux/pagemap.h
-index 0adfa66..d8d04e2 100644
+index 0adfa6605..d8d04e226 100644
 --- a/include/linux/pagemap.h
 +++ b/include/linux/pagemap.h
 @@ -210,6 +210,7 @@ enum mapping_flags {
@@ -65,7 +65,7 @@ index 0adfa66..d8d04e2 100644
  {
  	return mapping->gfp_mask;
 diff --git a/mm/filemap.c b/mm/filemap.c
-index 00fd89c..70e4b91 100644
+index 73a26cd5b..39ce2a3f4 100644
 --- a/mm/filemap.c
 +++ b/mm/filemap.c
 @@ -145,6 +145,8 @@ static void page_cache_delete(struct address_space *mapping,
@@ -77,7 +77,7 @@ index 00fd89c..70e4b91 100644
  }
  
  static void filemap_unaccount_folio(struct address_space *mapping,
-@@ -315,6 +317,8 @@ static void page_cache_delete_batch(struct address_space *mapping,
+@@ -307,6 +309,8 @@ static void page_cache_delete_batch(struct address_space *mapping,
  		total_pages += folio_nr_pages(folio);
  	}
  	mapping->nrpages -= total_pages;
@@ -86,7 +86,7 @@ index 00fd89c..70e4b91 100644
  }
  
  void delete_from_page_cache_batch(struct address_space *mapping,
-@@ -838,6 +842,8 @@ void replace_page_cache_folio(struct folio *old, struct folio *new)
+@@ -837,6 +841,8 @@ void replace_page_cache_folio(struct folio *old, struct folio *new)
  		lruvec_stat_sub_folio(old, NR_SHMEM);
  	if (folio_test_swapbacked(new))
  		lruvec_stat_add_folio(new, NR_SHMEM);
@@ -95,7 +95,7 @@ index 00fd89c..70e4b91 100644
  	xas_unlock_irq(&xas);
  	if (free_folio)
  		free_folio(old);
-@@ -924,6 +930,7 @@ noinline int __filemap_add_folio(struct address_space *mapping,
+@@ -923,6 +929,7 @@ noinline int __filemap_add_folio(struct address_space *mapping,
  			if (folio_test_pmd_mappable(folio))
  				lruvec_stat_mod_folio(folio,
  						NR_FILE_THPS, nr);
@@ -104,10 +104,10 @@ index 00fd89c..70e4b91 100644
  
  unlock:
 diff --git a/mm/khugepaged.c b/mm/khugepaged.c
-index 7921669..bed4cf4 100644
+index 47ed64f51..04b7d1ede 100644
 --- a/mm/khugepaged.c
 +++ b/mm/khugepaged.c
-@@ -2606,6 +2606,7 @@ static enum scan_result collapse_file(struct mm_struct *mm, unsigned long addr,
+@@ -2609,6 +2609,7 @@ static enum scan_result collapse_file(struct mm_struct *mm, unsigned long addr,
  		lruvec_stat_mod_folio(new_folio, NR_SHMEM_THPS, HPAGE_PMD_NR);
  	} else {
  		lruvec_stat_mod_folio(new_folio, NR_FILE_THPS, HPAGE_PMD_NR);
@@ -116,7 +116,7 @@ index 7921669..bed4cf4 100644
  	lruvec_stat_mod_folio(new_folio, NR_FILE_PAGES, HPAGE_PMD_NR);
  
 diff --git a/mm/migrate.c b/mm/migrate.c
-index 15b4583..b5e9ddf 100644
+index ee7857717..c49566532 100644
 --- a/mm/migrate.c
 +++ b/mm/migrate.c
 @@ -653,10 +653,13 @@ static int __folio_migrate_mapping(struct address_space *mapping,
